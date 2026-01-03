@@ -1,0 +1,59 @@
+# .gitignore 
+
+# R and RStudio files
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+
+# renv - keep lockfile and activation, ignore library
+library/
+local/
+cellar/
+lock/
+python/
+sandbox/
+staging/
+
+# Shiny app specific
+rsconnect/
+*.log
+
+# Data files
+data/raw/
+*.csv
+*.rds
+*.feather
+
+# Output and temp files
+outputs/
+cache/
+*.tmp
+*.bak
+
+# OS specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*~
+
+# IDE specific
+.vscode/
+.idea/
+
+# Package development
+*.tar.gz
+*.Rcheck/
+man/*.Rd
+
+# Environment variables
+.env
+.Renviron
+
+# Test outputs
+tests/testthat/_snaps/
