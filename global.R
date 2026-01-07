@@ -8,6 +8,7 @@ library(ggplot2)
 library(plotly)
 library(pwr)
 library(shinyWidgets)
+library(fs)
 
 # Set global ggplot2 theme ----
 theme_set(
@@ -36,19 +37,19 @@ stats_colors <- list(
 )
 
 # Source module files
-source("modules/ttest_module.R")
-source("modules/power_module.R")
-source("modules/effect_size_module.R")
-source("modules/anova_module.R")
+source(path("modules/ttest_module.R"))
+source(path("modules/power_module.R"))
+source(path("modules/effect_size_module.R"))
+source(path("modules/anova_module.R"))
 
 # Util files
-source("utils/plotting_functions.R")
-source("utils/calculation_functions.R")
-source("utils/interpretation_text.R")
-source("data/example_datasets.R")
+source(path("utils/plotting_functions.R"))
+source(path("utils/calculation_functions.R"))
+source(path("utils/interpretation_text.R"))
+source(path("data/example_datasets.R"))
 
 # Example datasets
-source("data/example_datasets.R")
+source(path("data/example_datasets.R"))
 
 # App metadata ----
 app_version <- "0.1.0"

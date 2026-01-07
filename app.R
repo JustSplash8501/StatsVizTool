@@ -1,6 +1,6 @@
 # app.R
 # Main application logic
-source("global.R")
+source(path("global.R"))
 
 # UI ----
 ui <- page_navbar(
