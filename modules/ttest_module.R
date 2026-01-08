@@ -10,7 +10,7 @@ ttest_ui <- function(id) {
       title = "T-Test Parameters",
       width = 300,
 
-      # Test Type
+      # Test type selection
       selectInput(
         ns("test_type"),
         "Test Type:",
@@ -24,7 +24,7 @@ ttest_ui <- function(id) {
 
       hr(),
 
-      # Group 1 Parameters
+      # Group 1 parameters
       h5("Group 1"),
       sliderInput(
         ns("mean1"),
@@ -53,7 +53,7 @@ ttest_ui <- function(id) {
 
       hr(),
 
-      # Group 2 Parameters (conditional)
+      # Group 2 parameters
       conditionalPanel(
         condition = "input.test_type == 'independent' || input.test_type == 'paired'",
         ns = ns,
@@ -129,7 +129,7 @@ ttest_ui <- function(id) {
     layout_columns(
       col_widths = c(12, 6, 6),
 
-      # Distribution plot
+      # Data distribution card
       card(
         card_header("Distribution Visualization"),
         card_body(
@@ -137,7 +137,7 @@ ttest_ui <- function(id) {
         )
       ),
 
-      # T-distribution with rejection region
+      # T-distirbution card
       card(
         card_header("T-Distribution & Rejection Region"),
         card_body(
@@ -145,7 +145,7 @@ ttest_ui <- function(id) {
         )
       ),
 
-      # Results summary
+      # Results card
       card(
         card_header("Test Results"),
         card_body(
@@ -153,7 +153,7 @@ ttest_ui <- function(id) {
         )
       ),
 
-      # Interpretation
+      # Interpretation card
       card(
         full_screen = TRUE,
         card_header("Interpretation"),
@@ -180,8 +180,7 @@ ttest_server <- function(id) {
         t_stat <- (input$mean1 - input$mu) / (input$sd1 / sqrt(input$n1))
         df <- input$n1 - 1
       } else {
-        # paired
-        # Paired t-test (simplified: assumes difference distribution)
+        # Paired
         mean_diff <- input$mean1 - input$mean2
         sd_diff <- sqrt(input$sd1^2 + input$sd2^2)
         t_stat <- mean_diff / (sd_diff / sqrt(input$n1))
@@ -223,7 +222,7 @@ ttest_server <- function(id) {
     # Output: Distribution plot ----
     output$dist_plot <- renderPlotly({
       if (input$test_type == "one_sample") {
-        # One sample: show single distribution with test value
+        # One-sample distribution
         x <- seq(
           input$mean1 - 4 * input$sd1,
           input$mean1 + 4 * input$sd1,
@@ -256,7 +255,7 @@ ttest_server <- function(id) {
             y = "Density"
           )
       } else {
-        # Two samples: show overlapping distributions
+        # Two samples distribution
         x_range <- c(
           min(input$mean1 - 4 * input$sd1, input$mean2 - 4 * input$sd2),
           max(input$mean1 + 4 * input$sd1, input$mean2 + 4 * input$sd2)
@@ -303,7 +302,7 @@ ttest_server <- function(id) {
 
       df_data <- data.frame(x = x, y = y)
 
-      # Calculate critical values and create base plot
+      # Create plot
       p <- ggplot(df_data, aes(x = x, y = y)) +
         geom_line(linewidth = 1.2)
 
@@ -312,7 +311,7 @@ ttest_server <- function(id) {
         crit_lower <- qt(input$alpha / 2, results$df)
         crit_upper <- qt(1 - input$alpha / 2, results$df)
 
-        # Middle "fail to reject" region (between critical values)
+        # Plot reject / accept regions
         p <- p +
           annotate(
             "rect",
@@ -353,7 +352,7 @@ ttest_server <- function(id) {
       } else if (input$alternative == "greater") {
         crit_upper <- qt(1 - input$alpha, results$df)
 
-        # Left "fail to reject" region
+        # Left region
         p <- p +
           annotate(
             "rect",
@@ -377,10 +376,9 @@ ttest_server <- function(id) {
         p <- p +
           geom_vline(xintercept = crit_upper, linetype = "dotted", alpha = 0.5)
       } else {
-        # less
         crit_lower <- qt(input$alpha, results$df)
 
-        # Right "fail to reject" region
+        # Right region
         p <- p +
           annotate(
             "rect",
@@ -405,7 +403,7 @@ ttest_server <- function(id) {
           geom_vline(xintercept = crit_lower, linetype = "dotted", alpha = 0.5)
       }
 
-      # Add observed t-statistic line
+      # Add t-statistic line
       p <- p +
         geom_vline(
           xintercept = results$t_stat,

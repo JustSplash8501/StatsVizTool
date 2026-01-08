@@ -20,7 +20,6 @@ effect_size_ui <- function(id) {
         step = 0.05
       ),
 
-      # Quick buttons for standard effect sizes
       div(
         style = "margin-bottom: 20px;",
         actionButton(
@@ -182,13 +181,12 @@ effect_size_server <- function(id) {
       # Calculate probability of superiority
       prob_superiority <- pnorm(input$cohens_d / sqrt(2))
 
-      # Calculate overlap coefficient (common language effect size)
+      # Calculate overlap
       overlap <- 2 * pnorm(-abs(input$cohens_d) / 2)
 
       # Calculate percent of non-overlap
       non_overlap <- 1 - overlap
 
-      # U3 (percent of Group 1 below mean of Group 2)
       u3 <- pnorm(input$cohens_d)
 
       list(
@@ -205,16 +203,16 @@ effect_size_server <- function(id) {
       m2 <- mean2()
       sd <- input$sd
 
-      # Create x range
+      # X range
       x_min <- min(m1, m2) - 4 * sd
       x_max <- max(m1, m2) + 4 * sd
       x <- seq(x_min, x_max, length.out = 500)
 
-      # Calculate densities
+      # Density distribution
       y1 <- dnorm(x, m1, sd)
       y2 <- dnorm(x, m2, sd)
 
-      # Create data frame
+      # Create data
       df <- data.frame(
         x = rep(x, 2),
         y = c(y1, y2),
@@ -232,7 +230,7 @@ effect_size_server <- function(id) {
           values = c(stats_colors$primary, stats_colors$secondary)
         )
 
-      # Add overlap shading if requested
+      # Add overlap shading if TRUE
       if (input$show_overlap) {
         # Calculate overlap region
         overlap_y <- pmin(y1, y2)
@@ -256,7 +254,7 @@ effect_size_server <- function(id) {
           )
       }
 
-      # Add mean lines
+      # Mean lines
       p <- p +
         geom_vline(
           xintercept = m1,
@@ -271,7 +269,7 @@ effect_size_server <- function(id) {
           alpha = 0.7
         )
 
-      # Add percentile markers if requested
+      # Percentile markers if TRUE
       if (input$show_percentiles) {
         percentiles <- c(0.25, 0.50, 0.75)
         p1_vals <- qnorm(percentiles, m1, sd)
@@ -377,7 +375,7 @@ effect_size_server <- function(id) {
     output$overlap_plot <- renderPlotly({
       stats <- overlap_stats()
 
-      # Create visualization of different effect size metrics
+      # Createeffect size visuals
       metrics <- data.frame(
         metric = c("Overlap", "Non-Overlap", "Prob. Superiority", "U3"),
         value = c(

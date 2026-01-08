@@ -225,7 +225,6 @@ power_server <- function(id) {
             )
           } else {
             # solve for alpha
-            # Solve for alpha
             pwr_result <- pwr.t.test(
               n = input$sample_size,
               d = input$effect_size,
@@ -326,17 +325,17 @@ power_server <- function(id) {
         return(ggplotly(ggplot() + theme_void()))
       }
 
-      # Create distributions for null and alternative hypotheses
+      # Distributions for hypothesis testing
       x <- seq(-4, 4 + result$d, length.out = 500)
 
-      # Null distribution (centered at 0)
+      # Null distribution
       y_null <- dnorm(x, mean = 0, sd = 1)
 
-      # Alternative distribution (centered at effect size)
+      # Alternative distribution
       y_alt <- dnorm(x, mean = result$d, sd = 1)
 
-      # Critical value
-      critical_value <- qnorm(1 - result$alpha / 2) # Two-tailed
+      # Two-tailed critical values
+      critical_value <- qnorm(1 - result$alpha / 2)
 
       df <- data.frame(
         x = rep(x, 2),
@@ -353,7 +352,7 @@ power_server <- function(id) {
       power_region <- (x >= critical_value) & (x <= max(x))
 
       p <- ggplot() +
-        # Acceptance/Fail to reject region - full height rectangle
+        # Accept / reject region
         annotate(
           "rect",
           xmin = min(x),
@@ -377,7 +376,7 @@ power_server <- function(id) {
           color = stats_colors$alternative,
           size = 1.5
         ) +
-        # Type II error region (area under alternative in acceptance region - BETA)
+        # Type II error region
         geom_area(
           data = df[
             df$distribution == "Alternative Hypothesis" & !power_region,
@@ -386,7 +385,7 @@ power_server <- function(id) {
           fill = stats_colors$warning,
           alpha = 0.4
         ) +
-        # Power region (area under alternative in rejection region)
+        # Power region
         geom_area(
           data = df[
             df$distribution == "Alternative Hypothesis" & power_region,
@@ -463,9 +462,8 @@ power_server <- function(id) {
         return(ggplotly(ggplot() + theme_void()))
       }
 
-      # Vary the parameter that's NOT being solved for
       if (input$solve_for == "n") {
-        # Show how power changes with sample size
+        # SSample size effects power
         n_range <- seq(5, 500, by = 5)
         power_values <- sapply(n_range, function(n) {
           pwr.t.test(
@@ -486,7 +484,7 @@ power_server <- function(id) {
         x_lab <- "Sample Size (n)"
         current_x <- result$n
       } else if (input$solve_for == "d") {
-        # Show how power changes with effect size
+        # Effect size effects power
         d_range <- seq(0.1, 2, by = 0.05)
         power_values <- sapply(d_range, function(d) {
           pwr.t.test(
@@ -507,7 +505,7 @@ power_server <- function(id) {
         x_lab <- "Effect Size (Cohen's d)"
         current_x <- result$d
       } else {
-        # Show how effect size changes with sample size
+        # Effect size changes with sample size
         n_range <- seq(5, 500, by = 5)
         d_values <- sapply(n_range, function(n) {
           pwr.t.test(

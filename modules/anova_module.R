@@ -22,13 +22,12 @@ anova_ui <- function(id) {
       
       hr(),
       
-      # Group parameters (dynamic based on n_groups)
+      # Group parameters
       h5("Group Parameters"),
       uiOutput(ns("group_controls")),
       
       hr(),
       
-      # Common parameters
       sliderInput(
         ns("common_sd"),
         "Common Standard Deviation:",
@@ -49,7 +48,6 @@ anova_ui <- function(id) {
       
       hr(),
       
-      # Significance level
       sliderInput(
         ns("alpha"),
         "Significance Level (α):",
@@ -60,8 +58,7 @@ anova_ui <- function(id) {
       ),
       
       hr(),
-      
-      # Post-hoc options
+
       checkboxInput(
         ns("show_posthoc"),
         "Show Post-hoc Comparisons",
@@ -97,7 +94,7 @@ anova_ui <- function(id) {
         )
       ),
       
-      # Post-hoc comparisons (conditional)
+      # Post-hoc comparisons
       conditionalPanel(
         condition = "input.show_posthoc",
         ns = ns,
@@ -154,7 +151,7 @@ anova_server <- function(id) {
             paste0("Group ", i, " Mean:"),
             min = 0,
             max = 100,
-            value = 50 + (i - 1) * 5,  # Stagger initial values
+            value = 50 + (i - 1) * 5, 
             step = 1
           )
         )
@@ -228,12 +225,12 @@ anova_server <- function(id) {
       k <- input$n_groups
       sd <- input$common_sd
       
-      # Create x range
+      # X range
       x_min <- min(means) - 4 * sd
       x_max <- max(means) + 4 * sd
       x <- seq(x_min, x_max, length.out = 300)
       
-      # Create data frame for all groups
+      # Create data for all groups
       df_list <- lapply(1:k, function(i) {
         data.frame(
           x = x,
@@ -248,6 +245,7 @@ anova_server <- function(id) {
       colors <- colorRampPalette(c(stats_colors$primary, stats_colors$secondary, 
                                    stats_colors$warning))(k)
       
+      # Plot distributions
       p <- ggplot(df, aes(x = x, y = y, color = group, fill = group)) +
         geom_line(size = 1.2) +
         geom_area(alpha = 0.2, position = "identity") +
@@ -289,7 +287,7 @@ anova_server <- function(id) {
       
       p <- ggplot(df_data, aes(x = x, y = y)) +
         geom_line(size = 1.2) +
-        # Fail to reject region (left of critical value) - GREEN
+        # Fail to reject region
         annotate("rect",
                  xmin = 0,
                  xmax = f_crit,
@@ -297,7 +295,7 @@ anova_server <- function(id) {
                  ymax = max(y) * 1.05,
                  fill = "#27AE60",
                  alpha = 0.3) +
-        # Rejection region (right of critical value) - RED
+        # Rejection region
         annotate("rect",
                  xmin = f_crit,
                  xmax = max(x),
