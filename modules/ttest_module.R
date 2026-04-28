@@ -137,7 +137,7 @@ ttest_ui <- function(id) {
         )
       ),
 
-      # T-distirbution card
+      # T-distribution card
       card(
         card_header("T-Distribution & Rejection Region"),
         card_body(
@@ -171,10 +171,26 @@ ttest_server <- function(id) {
     # Reactive: Calculate t-test results ----
     ttest_results <- reactive({
       if (input$test_type == "independent") {
-        # Independent samples t-test
-        t_stat <- (input$mean1 - input$mean2) /
-          sqrt((input$sd1^2 / input$n1) + (input$sd2^2 / input$n2))
-        df <- input$n1 + input$n2 - 2
+        result <- calculate_independent_ttest(
+          mean1 = input$mean1,
+          mean2 = input$mean2,
+          sd1 = input$sd1,
+          sd2 = input$sd2,
+          n1 = input$n1,
+          n2 = input$n2,
+          alpha = input$alpha,
+          alternative = input$alternative
+        )
+
+        return(
+          list(
+            t_stat = result$t_stat,
+            df = result$df,
+            p_value = result$p_value,
+            cohens_d = result$cohens_d,
+            significant = result$significant
+          )
+        )
       } else if (input$test_type == "one_sample") {
         # One-sample t-test
         t_stat <- (input$mean1 - input$mu) / (input$sd1 / sqrt(input$n1))
@@ -239,7 +255,7 @@ ttest_server <- function(id) {
             xintercept = input$mu,
             color = stats_colors$danger,
             linetype = "dashed",
-            size = 1
+            linewidth = 1
           ) +
           annotate(
             "text",
@@ -250,7 +266,6 @@ ttest_server <- function(id) {
             hjust = -0.1
           ) +
           labs(
-            title = "Sample Distribution",
             x = "Value",
             y = "Density"
           )
@@ -281,7 +296,6 @@ ttest_server <- function(id) {
             values = c(stats_colors$primary, stats_colors$secondary)
           ) +
           labs(
-            title = "Distribution Comparison",
             x = "Value",
             y = "Density",
             fill = NULL,
@@ -290,7 +304,7 @@ ttest_server <- function(id) {
           theme(legend.position = "top")
       }
 
-      ggplotly(p, tooltip = c("x", "y"))
+      to_card_plotly(p, tooltip = c("x", "y"))
     })
 
     # Output: T-distribution plot ----
@@ -391,8 +405,8 @@ ttest_server <- function(id) {
           ) +
           annotate(
             "rect",
-            xmin = crit_lower,
-            xmax = -5,
+            xmin = min(x),
+            xmax = crit_lower,
             ymin = 0,
             ymax = max(y) * 1.05,
             fill = stats_colors$reject_region,
@@ -413,7 +427,7 @@ ttest_server <- function(id) {
             stats_colors$success
           },
           linetype = "dashed",
-          size = 1.2
+          linewidth = 1.2
         ) +
         annotate(
           "text",
@@ -425,13 +439,11 @@ ttest_server <- function(id) {
 
       p <- p +
         labs(
-          title = "T-Distribution with Rejection Region",
-          subtitle = sprintf("df = %.0f", results$df),
           x = "t-value",
           y = "Density"
         )
 
-      ggplotly(p)
+      to_card_plotly(p, showlegend = FALSE)
     })
 
     # Output: Results summary ----
@@ -456,14 +468,14 @@ ttest_server <- function(id) {
         ),
         hr(),
         tags$table(
-          class = "table table-sm",
+          class = "table table-sm metric-table",
           tags$tr(
             tags$td(tags$strong("t-statistic:")),
             tags$td(sprintf("%.4f", results$t_stat))
           ),
           tags$tr(
             tags$td(tags$strong("Degrees of freedom:")),
-            tags$td(sprintf("%.0f", results$df))
+            tags$td(sprintf("%.1f", results$df))
           ),
           tags$tr(
             tags$td(tags$strong("p-value:")),

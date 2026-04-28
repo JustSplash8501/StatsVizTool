@@ -221,7 +221,7 @@ effect_size_server <- function(id) {
 
       # Base plot
       p <- ggplot(df, aes(x = x, y = y, color = group, fill = group)) +
-        geom_line(size = 1.5) +
+        geom_line(linewidth = 1.5) +
         geom_area(alpha = 0.3, position = "identity") +
         scale_color_manual(
           values = c(stats_colors$primary, stats_colors$secondary)
@@ -294,8 +294,6 @@ effect_size_server <- function(id) {
 
       p <- p +
         labs(
-          title = sprintf("Effect Size: d = %.3f", input$cohens_d),
-          subtitle = sprintf("Group 1 (M=%.1f) vs Group 2 (M=%.1f)", m1, m2),
           x = "Value",
           y = "Density",
           color = NULL,
@@ -303,7 +301,7 @@ effect_size_server <- function(id) {
         ) +
         theme(legend.position = "top")
 
-      ggplotly(p, tooltip = c("x", "y"))
+      to_card_plotly(p, tooltip = c("x", "y"))
     })
 
     # Output: Effect interpretation ----
@@ -337,7 +335,7 @@ effect_size_server <- function(id) {
         ),
         hr(),
         tags$table(
-          class = "table table-sm",
+          class = "table table-sm metric-table",
           tags$tr(
             tags$td(tags$strong("Cohen's d:")),
             tags$td(sprintf("%.3f", d))
@@ -375,7 +373,7 @@ effect_size_server <- function(id) {
     output$overlap_plot <- renderPlotly({
       stats <- overlap_stats()
 
-      # Createeffect size visuals
+      # Create effect size visuals
       metrics <- data.frame(
         metric = c("Overlap", "Non-Overlap", "Prob. Superiority", "U3"),
         value = c(
@@ -403,7 +401,6 @@ effect_size_server <- function(id) {
           )
         ) +
         labs(
-          title = "Effect Size Metrics",
           x = NULL,
           y = "Percentage (%)"
         ) +
@@ -413,7 +410,7 @@ effect_size_server <- function(id) {
         ) +
         ylim(0, 100)
 
-      ggplotly(p)
+      to_card_plotly(p, showlegend = FALSE)
     })
 
     # Output: Practical examples ----

@@ -20,7 +20,7 @@ plot_normal_dist <- function(
   df <- data.frame(x = x, y = y)
 
   ggplot(df, aes(x = x, y = y)) +
-    geom_line(color = fill, size = 1.5) +
+    geom_line(color = fill, linewidth = 1.5) +
     geom_area(fill = fill, alpha = alpha)
 }
 
@@ -84,7 +84,7 @@ plot_two_distributions <- function(
   )
 
   ggplot(df, aes(x = x, y = y, color = group, fill = group)) +
-    geom_line(size = 1.5) +
+    geom_line(linewidth = 1.5) +
     geom_area(alpha = 0.3, position = "identity") +
     scale_color_manual(values = colors) +
     scale_fill_manual(values = colors) +
@@ -124,7 +124,7 @@ plot_t_distribution <- function(
   }
 
   p <- ggplot(df_data, aes(x = x, y = y)) +
-    geom_line(size = 1.2) +
+    geom_line(linewidth = 1.2) +
     geom_area(
       data = df_data[reject_region, ],
       fill = stats_colors$reject_region,
@@ -146,7 +146,7 @@ plot_t_distribution <- function(
         xintercept = t_stat,
         color = if (significant) stats_colors$danger else stats_colors$success,
         linetype = "dashed",
-        size = 1.2
+        linewidth = 1.2
       )
   }
 
@@ -177,7 +177,7 @@ plot_power_curve <- function(
   df <- data.frame(x = x_values, y = y_values)
 
   p <- ggplot(df, aes(x = x, y = y)) +
-    geom_line(color = stats_colors$primary, size = 1.5) +
+    geom_line(color = stats_colors$primary, linewidth = 1.5) +
     geom_hline(
       yintercept = power_threshold,
       linetype = "dashed",
@@ -284,7 +284,7 @@ plot_density_with_regions <- function(x, density, shade_regions = NULL) {
   df <- data.frame(x = x, y = density)
 
   p <- ggplot(df, aes(x = x, y = y)) +
-    geom_line(size = 1.2)
+    geom_line(linewidth = 1.2)
 
   # Add shaded regions if provided
   if (!is.null(shade_regions)) {
@@ -354,5 +354,20 @@ create_info_box <- function(
     h4(title, style = "margin: 0;"),
     h2(value, style = "margin: 10px 0; font-size: 2.5em;"),
     if (!is.null(subtitle)) p(subtitle, style = "margin: 0; opacity: 0.9;")
+  )
+}
+
+#' Apply consistent Plotly layout for Shiny cards
+#'
+#' @param p ggplot object
+#' @param tooltip Plotly tooltip fields
+#' @param showlegend Logical, whether to show the legend
+#' @return Plotly object
+to_card_plotly <- function(p, tooltip = NULL, showlegend = TRUE) {
+  plotly::layout(
+    ggplotly(p, tooltip = tooltip),
+    legend = list(orientation = "h", x = 0, y = -0.18),
+    margin = list(l = 56, r = 16, t = 16, b = 56),
+    showlegend = showlegend
   )
 }

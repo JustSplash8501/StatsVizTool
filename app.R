@@ -1,16 +1,12 @@
 # app.R
 # Main application logic
-source(path("global.R"))
+source("global.R")
 
 # UI ----
 ui <- page_navbar(
-  title = "Interactive Statistics Teaching Tool",
-  theme = bs_theme(
-    version = 5,
-    bootswatch = "flatly",
-    primary = "#2C3E50",
-    secondary = "#3498DB"
-  ),
+  title = app_title,
+  theme = app_theme,
+  header = tags$head(tags$style(HTML(app_css))),
 
   # T-Test Tab ----
   nav_panel(
@@ -40,6 +36,20 @@ ui <- page_navbar(
     effect_size_ui("effect")
   ),
 
+  # Correlation and Regression Tab ----
+  nav_panel(
+    title = "Correlation & Regression",
+    icon = icon("project-diagram"),
+    correlation_regression_ui("correlation")
+  ),
+
+  # Central Limit Theorem Tab ----
+  nav_panel(
+    title = "CLT Simulation",
+    icon = icon("dice"),
+    clt_ui("clt")
+  ),
+
   # About Tab ----
   nav_panel(
     title = "About",
@@ -60,6 +70,8 @@ ui <- page_navbar(
             tags$li("Visualize ANOVA with adjustable parameters"),
             tags$li("Explore power analysis and sample size calculations"),
             tags$li("Understand effect sizes with visual representations"),
+            tags$li("Explore correlation and simple linear regression"),
+            tags$li("Simulate the Central Limit Theorem"),
             tags$li("Real-time updates as you adjust inputs")
           ),
           h5("How to Use:"),
@@ -88,7 +100,7 @@ ui <- page_navbar(
           h5("Analysis of Variance (ANOVA)"),
           p(
             "Adjust the means and standard deviations to see how separation 
-            between and with-in groups affects statistical significance."
+            between and within groups affects statistical significance."
           ),
           h5("Power Analysis:"),
           p(
@@ -99,6 +111,16 @@ ui <- page_navbar(
           p(
             "Visualize what 'small', 'medium', and 'large' effect sizes actually 
             look like in terms of distribution overlap."
+          ),
+          h5("Correlation & Regression:"),
+          p(
+            "Adjust the strength of a relationship and see how correlation, slope,
+            residuals, and R-squared respond."
+          ),
+          h5("CLT Simulation:"),
+          p(
+            "Draw repeated samples from different parent distributions and watch
+            the sampling distribution of the mean take shape."
           )
         )
       )
@@ -124,6 +146,8 @@ server <- function(input, output, session) {
   anova_server("anova")
   power_server("power")
   effect_size_server("effect")
+  correlation_regression_server("correlation")
+  clt_server("clt")
 }
 
 # Run app ----

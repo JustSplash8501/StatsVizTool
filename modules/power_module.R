@@ -296,7 +296,7 @@ power_server <- function(id) {
         ),
         hr(),
         tags$table(
-          class = "table table-sm",
+          class = "table table-sm metric-table",
           tags$tr(
             tags$td(tags$strong("Effect Size (d):")),
             tags$td(sprintf("%.3f", result$d))
@@ -334,8 +334,22 @@ power_server <- function(id) {
       # Alternative distribution
       y_alt <- dnorm(x, mean = result$d, sd = 1)
 
-      # Two-tailed critical values
-      critical_value <- qnorm(1 - result$alpha / 2)
+      if (input$alternative == "two.sided") {
+        critical_values <- c(
+          qnorm(result$alpha / 2),
+          qnorm(1 - result$alpha / 2)
+        )
+        rejection_region <- x <= critical_values[1] | x >= critical_values[2]
+        accept_min <- critical_values[1]
+        accept_max <- critical_values[2]
+        label_x <- critical_values[2]
+      } else {
+        critical_values <- qnorm(1 - result$alpha)
+        rejection_region <- x >= critical_values
+        accept_min <- min(x)
+        accept_max <- critical_values
+        label_x <- critical_values
+      }
 
       df <- data.frame(
         x = rep(x, 2),
@@ -346,35 +360,49 @@ power_server <- function(id) {
         )
       )
 
-      # Determine rejection regions
-      alpha_region <- x >= critical_value | x <= -critical_value
-      beta_region <- x > -critical_value & x < critical_value & x > result$d / 2
-      power_region <- (x >= critical_value) & (x <= max(x))
+      power_region <- rejection_region
 
       p <- ggplot() +
-        # Accept / reject region
         annotate(
           "rect",
-          xmin = min(x),
-          xmax = critical_value,
+          xmin = accept_min,
+          xmax = accept_max,
           ymin = 0,
           ymax = max(c(y_null, y_alt)) * 1.05,
           fill = stats_colors$accept_region,
           alpha = 0.2
+        ) +
+        annotate(
+          "rect",
+          xmin = min(x),
+          xmax = if (input$alternative == "two.sided") critical_values[1] else max(x),
+          ymin = 0,
+          ymax = max(c(y_null, y_alt)) * 1.05,
+          fill = stats_colors$reject_region,
+          alpha = if (input$alternative == "two.sided") 0.16 else 0
+        ) +
+        annotate(
+          "rect",
+          xmin = if (input$alternative == "two.sided") critical_values[2] else critical_values,
+          xmax = max(x),
+          ymin = 0,
+          ymax = max(c(y_null, y_alt)) * 1.05,
+          fill = stats_colors$reject_region,
+          alpha = 0.16
         ) +
         # Null distribution
         geom_line(
           data = df[df$distribution == "Null Hypothesis", ],
           aes(x = x, y = y),
           color = stats_colors$null_hypothesis,
-          size = 1.5
+          linewidth = 1.5
         ) +
         # Alternative distribution
         geom_line(
           data = df[df$distribution == "Alternative Hypothesis", ],
           aes(x = x, y = y),
           color = stats_colors$alternative,
-          size = 1.5
+          linewidth = 1.5
         ) +
         # Type II error region
         geom_area(
@@ -396,16 +424,16 @@ power_server <- function(id) {
         ) +
         # Critical value line
         geom_vline(
-          xintercept = critical_value,
+          xintercept = critical_values,
           linetype = "dashed",
           color = "black",
-          size = 1
+          linewidth = 1
         ) +
         annotate(
           "text",
-          x = critical_value,
+          x = label_x,
           y = max(c(y_null, y_alt)) * 0.95,
-          label = "Critical Value",
+          label = "Critical",
           angle = 90,
           vjust = -0.5,
           size = 3
@@ -429,7 +457,7 @@ power_server <- function(id) {
         ) +
         annotate(
           "text",
-          x = critical_value - 0.5,
+          x = label_x - 0.5,
           y = max(y_alt) * 0.3,
           label = sprintf("β = %.2f\n(Type II Error)", 1 - result$power),
           color = stats_colors$warning,
@@ -437,21 +465,19 @@ power_server <- function(id) {
         ) +
         annotate(
           "text",
-          x = critical_value + 0.5,
+          x = label_x + 0.5,
           y = max(y_alt) * 0.3,
           label = sprintf("Power = %.2f", result$power),
           color = stats_colors$success,
           size = 4
         ) +
         labs(
-          title = "Null vs. Alternative Hypothesis",
-          subtitle = "Showing Type I Error (α) and Power (1-β)",
           x = "Standardized Effect",
           y = "Density"
         ) +
         theme(legend.position = "none")
 
-      ggplotly(p, tooltip = c("x", "y"))
+      to_card_plotly(p, tooltip = c("x", "y"), showlegend = FALSE)
     })
 
     # Output: Power curve ----
@@ -463,7 +489,7 @@ power_server <- function(id) {
       }
 
       if (input$solve_for == "n") {
-        # SSample size effects power
+        # Sample size effects power
         n_range <- seq(5, 500, by = 5)
         power_values <- sapply(n_range, function(n) {
           pwr.t.test(
@@ -528,7 +554,7 @@ power_server <- function(id) {
       }
 
       p <- ggplot(df, aes(x = x, y = y)) +
-        geom_line(color = stats_colors$primary, size = 1.5) +
+        geom_line(color = stats_colors$primary, linewidth = 1.5) +
         geom_point(
           x = current_x,
           y = df$y[which.min(abs(df$x - current_x))],
@@ -542,11 +568,6 @@ power_server <- function(id) {
           alpha = 0.5
         ) +
         labs(
-          title = if (input$solve_for %in% c("n", "d")) {
-            "Power Curve"
-          } else {
-            "Effect Size Requirements"
-          },
           x = x_lab,
           y = if (input$solve_for %in% c("n", "d")) {
             "Statistical Power"
@@ -555,7 +576,7 @@ power_server <- function(id) {
           }
         )
 
-      ggplotly(p)
+      to_card_plotly(p, showlegend = FALSE)
     })
 
     # Output: Interpretation ----

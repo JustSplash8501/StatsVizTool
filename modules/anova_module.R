@@ -178,7 +178,7 @@ anova_server <- function(id) {
       ms_between <- ss_between / df_between
       
       # Within-group sum of squares
-      ss_within <- k * n * sd^2
+      ss_within <- k * (n - 1) * sd^2
       df_within <- k * (n - 1)
       ms_within <- ss_within / df_within
       
@@ -196,8 +196,10 @@ anova_server <- function(id) {
       eta_squared <- ss_between / ss_total
       
       # Omega-squared (less biased)
-      omega_squared <- (ss_between - df_between * ms_within) / 
-                       (ss_total + ms_within)
+      omega_squared <- max(
+        0,
+        (ss_between - df_between * ms_within) / (ss_total + ms_within)
+      )
       
       list(
         means = means,
@@ -247,22 +249,20 @@ anova_server <- function(id) {
       
       # Plot distributions
       p <- ggplot(df, aes(x = x, y = y, color = group, fill = group)) +
-        geom_line(size = 1.2) +
+        geom_line(linewidth = 1.2) +
         geom_area(alpha = 0.2, position = "identity") +
         scale_color_manual(values = colors) +
         scale_fill_manual(values = colors) +
         geom_vline(xintercept = results$grand_mean, 
                    linetype = "dashed", 
                    color = "black", 
-                   size = 1) +
+                   linewidth = 1) +
         annotate("text", 
                  x = results$grand_mean, 
                  y = max(df$y) * 0.95,
                  label = sprintf("Grand Mean = %.1f", results$grand_mean),
                  hjust = -0.1) +
         labs(
-          title = "Group Distributions",
-          subtitle = sprintf("%d groups, n = %d per group", k, input$sample_size),
           x = "Value",
           y = "Density",
           color = NULL,
@@ -270,7 +270,7 @@ anova_server <- function(id) {
         ) +
         theme(legend.position = "top")
       
-      ggplotly(p, tooltip = c("x", "y", "group"))
+      to_card_plotly(p, tooltip = c("x", "y", "group"))
     })
     
     # Output: F-distribution plot ----
@@ -286,7 +286,7 @@ anova_server <- function(id) {
       f_crit <- qf(1 - input$alpha, results$df_between, results$df_within)
       
       p <- ggplot(df_data, aes(x = x, y = y)) +
-        geom_line(size = 1.2) +
+        geom_line(linewidth = 1.2) +
         # Fail to reject region
         annotate("rect",
                  xmin = 0,
@@ -311,20 +311,18 @@ anova_server <- function(id) {
         geom_vline(xintercept = results$f_stat,
                    color = if(results$significant) stats_colors$danger else stats_colors$success,
                    linetype = "dashed",
-                   size = 1.2) +
+                   linewidth = 1.2) +
         annotate("text",
                  x = results$f_stat,
                  y = max(y) * 0.9,
                  label = sprintf("F = %.3f", results$f_stat),
                  hjust = if(results$f_stat > f_crit) -0.1 else 1.1) +
         labs(
-          title = "F-Distribution",
-          subtitle = sprintf("df = (%d, %d)", results$df_between, results$df_within),
           x = "F-value",
           y = "Density"
         )
       
-      ggplotly(p)
+      to_card_plotly(p, showlegend = FALSE)
     })
     
     # Output: ANOVA table ----
@@ -388,7 +386,7 @@ anova_server <- function(id) {
         ),
         hr(),
         tags$table(
-          class = "table table-sm",
+          class = "table table-sm metric-table",
           tags$tr(
             tags$td(tags$strong("Eta-squared (η²):")),
             tags$td(sprintf("%.4f (%.1f%% of variance)", 
@@ -443,12 +441,11 @@ anova_server <- function(id) {
                    linetype = "dashed", 
                    color = "gray50") +
         labs(
-          title = "Group Means with 95% Tukey HSD Intervals",
           x = "Group",
           y = "Mean"
         )
       
-      ggplotly(p)
+      to_card_plotly(p, showlegend = FALSE)
     })
     
     # Output: Post-hoc table ----
@@ -471,7 +468,7 @@ anova_server <- function(id) {
           # Tukey HSD test
           se <- sqrt(results$ms_within / n)
           q_stat <- abs(diff) / se
-          p_adj <- ptukey(q_stat * sqrt(2), k, results$df_within, lower.tail = FALSE)
+          p_adj <- ptukey(q_stat, k, results$df_within, lower.tail = FALSE)
           
           comparisons[[idx]] <- list(
             pair = sprintf("Group %d vs Group %d", i, j),
